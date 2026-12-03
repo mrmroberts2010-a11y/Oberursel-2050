@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Water Scarcity Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clear, encouraging field-study workbook for IB Geography students.
+   IDEA: a river gauge board — every tool reads water levels and thresholds.
+   PICTURE: a live water-stress gauge column that fills and changes colour as you drag.
+   COLOUR and TYPE: deep river blue ground, sand paper cards, algae green accent; Fraunces + Source Sans 3.
+   LAYOUT: tab strip of tools; each tool is one working panel with figure beside it, stacking under 700px. */
+:root{color-scheme:light;--bg:#0d3b56;--paper:#f6f1e6;--ink:#17222b;--soft:#5a6670;--line:#ddd3bf;--blue:#1468a0;--green:#4f8a1f;--red:#c0392b;--fresh:#e9f2f8;--sun:#f2b632;--card:#ffffff;--okbg:#e8f3dc;--nobg:#fbe7e4}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#081c29;--paper:#12283a;--ink:#e6edf2;--soft:#9fb1bf;--line:#264257;--blue:#5db3e8;--green:#93c95a;--red:#ff7a6b;--fresh:#173246;--card:#0f2232;--okbg:#1e3a14;--nobg:#3a1814}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#081c29;--paper:#12283a;--ink:#e6edf2;--soft:#9fb1bf;--line:#264257;--blue:#5db3e8;--green:#93c95a;--red:#ff7a6b;--fresh:#173246;--card:#0f2232;--okbg:#1e3a14;--nobg:#3a1814}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .4em}
+button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+img{max-width:100%;display:block;border-radius:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{color:#fff;padding:28px 0 0}
+header h1{font-size:clamp(32px,5vw,50px)}
+header p{margin:0 0 18px;color:#cfe3f0;max-width:62ch}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:0}
+.tabs button{flex:none;border:0;background:rgba(255,255,255,.12);color:#fff;padding:12px 16px;border-radius:10px 10px 0 0;min-height:44px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink)}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Water scarcity and water quality</h1>
+    <p>Interactive study tools for IB Geography Option A, section 3. Pick a tool, try it, then test yourself in the quiz.</p>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+  </div>
+</header>
+
+<style>
+main{background:var(--paper);min-height:70vh}
+.panel{display:none;padding:clamp(22px,3.5vw,44px) 0 48px}.panel.on{display:block}
+.panel h2{font-size:clamp(26px,3.4vw,36px)}
+.lead{color:var(--soft);max-width:68ch;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.cap{font-size:14px;color:var(--soft);margin-top:6px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:14px;color:#fff}
+.btn{border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700}
+.btn.fill{background:var(--blue);color:#fff}
+</style>
+<main>
+<div class="wrap">
+
+<!-- 1. Water stress gauge -->
+<section class="panel" id="stress">
+  <h2>Water stress gauge</h2>
+  <p class="lead">Drag the slider to set how much water is available per person each year. The gauge shows how the IB classifies it.</p>
+  <style>
+  .gauge{display:grid;grid-template-columns:120px minmax(0,1fr);gap:22px;align-items:stretch}
+  .col{position:relative;height:340px;border:3px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--fresh)}
+  .fill{position:absolute;left:0;right:0;bottom:0;transition:height .35s,background .35s}
+  .tick{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);font-size:13px;font-weight:700;padding-left:4px}
+  .big{font-family:Fraunces,serif;font-size:clamp(40px,7vw,64px);line-height:1}
+  input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .presets button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:8px 12px;min-height:40px;font-size:14px}
+  </style>
+  <div class="gauge">
+    <div class="col" aria-hidden="true"><div class="fill" id="gFill"></div>
+      <div class="tick" style="bottom:calc(1700/7000*100%)">1,700</div>
+      <div class="tick" style="bottom:calc(1000/7000*100%)">1,000</div>
+    </div>
+    <div class="card">
+      <div class="big"><span id="gVal">6,600</span> <span style="font-size:.4em">m³ per person per year</span></div>
+      <p style="margin:10px 0"><span class="pill" id="gPill">No water stress</span></p>
+      <p id="gText" style="margin:0 0 10px"></p>
+      <label for="gRange" class="cap">Water available per person</label>
+      <input id="gRange" type="range" min="200" max="7000" step="50" value="6600">
+      <div class="presets" id="gPre"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Scarcity sorter -->
+<section class="panel" id="sorter">
+  <h2>Physical or economic scarcity?</h2>
+  <p class="lead">Use the map (Figure A.30) to classify each country. Physical scarcity means use exceeds 60% of usable supply; economic scarcity means water exists but money and infrastructure are lacking.</p>
+  <style>
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .country{font-size:clamp(26px,4vw,34px);font-family:Fraunces,serif;margin:4px 0 12px}
+  .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .choices button{min-height:56px;border-radius:10px;border:0;color:#fff;font-weight:700;padding:8px}
+  .fb{min-height:48px;margin-top:12px}
+  .done span{display:inline-block;margin:3px;padding:3px 9px;border-radius:99px;font-size:14px;color:#fff}
+  </style>
+  <div class="grid">
+    <div class="card">
+      <div class="cap" id="sCount"></div>
+      <div class="country" id="sName"></div>
+      <div class="choices">
+        <button style="background:#c9a100" data-c="P">Physical</button>
+        <button style="background:#2f8f6b" data-c="E">Economic</button>
+        <button style="background:#b9744c" data-c="L">Little or none</button>
+      </div>
+      <p class="fb" id="sFb" aria-live="polite"></p>
+      <div class="done" id="sDone"></div>
+      <button class="btn" id="sReset" style="margin-top:10px">Start again</button>
+    </div>
+    <figure style="margin:0"><img src="img/map_water_scarcity.jpg" alt="World map of physical and economic water scarcity"><figcaption class="cap">Figure A.30: Physical and economic water scarcity. Hatching = countries importing over 50% of cereals by 2025.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 3. Freshwater drill-down -->
+<section class="panel" id="fresh">
+  <h2>Where is the world's fresh water?</h2>
+  <p class="lead">Click a bar to zoom into it. Under 1% of all fresh water is actually available for people to use.</p>
+  <style>
+  .lvl{margin-bottom:18px}.lvl h3{font-size:20px}
+  .bar{display:flex;height:56px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .bar button{border:0;color:#fff;font-weight:700;font-size:13px;padding:0 4px;overflow:hidden;white-space:nowrap}
+  .keys{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:14px}
+  .keys i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  </style>
+  <div class="grid">
+    <div id="fLevels"></div>
+    <figure style="margin:0;max-width:300px;justify-self:center"><img src="img/freshwater_availability.jpg" alt="Pie charts of freshwater resources and water use by sector"><figcaption class="cap">Figure A.31: Availability of freshwater supplies.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 4. Water use & footprints -->
+<section class="panel" id="use">
+  <h2>Water use and water footprints</h2>
+  <p class="lead">Population has tripled since 1922, but water use has grown sixfold. Guess whether each country's footprint is above or below the world average of 1,385 m³ per person per year, then reveal the chart.</p>
+  <style>
+  .rows{display:grid;gap:8px}
+  .row{display:grid;grid-template-columns:110px minmax(0,1fr) 150px;gap:10px;align-items:center}
+  .track{position:relative;height:30px;background:var(--fresh);border-radius:6px}
+  .val{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:6px;transition:width .5s;width:0}
+  .avg{position:absolute;top:-4px;bottom:-4px;border-left:3px solid var(--red)}
+  .num{text-align:right;font-weight:700;white-space:nowrap;font-size:14px}
+  .gb{display:flex;gap:4px}.gb button{flex:1;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;min-height:36px;font-size:13px}
+  .gb button.ok{background:var(--green);color:#fff}.gb button.no{background:var(--red);color:#fff}
+  @media(max-width:520px){.row{grid-template-columns:80px minmax(0,1fr) 96px}}
+  </style>
+  <div class="grid">
+    <div class="card">
+      <div class="rows" id="fp"></div>
+      <p class="cap"><span style="color:var(--red);font-weight:700">Red line</span> = world average 1,385 m³. Table A.4.</p>
+      <p id="fpScore" style="font-weight:700"></p>
+      <button class="btn fill" id="fpReveal">Reveal all</button>
+    </div>
+    <div>
+      <img src="img/global_water_use_trends.jpg" alt="Bar charts of water extraction and consumption by sector 1900 to 2025">
+      <p class="cap">Figure A.32: Agriculture dominates, rising from about 500 to over 3,000 km³/yr extracted. Domestic and industrial use grow steeply after 1950 from a low base.</p>
+      <div class="card" style="margin-top:12px">
+        <strong>The poor pay more: Port-au-Prince, Haiti</strong>
+        <p style="margin:6px 0 0">Piped connection: about $1.00 per m³. Mobile vendors: $5.50 to $16.50 per m³ — up to 16 times more.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Eutrophication -->
+<section class="panel" id="eutro">
+  <h2>Eutrophication, step by step</h2>
+  <p class="lead">Excess nitrogen and phosphorus from fertilizers enrich the water. Step through what happens next.</p>
+  <style>
+  .steps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .steps button{width:48px;height:48px;border-radius:50%;border:2px solid var(--green);background:var(--paper);color:var(--ink);font-weight:700;font-size:18px}
+  .steps button.on{background:var(--green);color:#fff}
+  .o2{height:18px;background:var(--fresh);border-radius:99px;overflow:hidden;margin:6px 0 2px}
+  .o2 div{height:100%;background:linear-gradient(90deg,var(--red),var(--sun),var(--blue));transition:width .4s}
+  .photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+  </style>
+  <div class="grid">
+    <div>
+      <img src="img/eutrophication_process.jpg" alt="Diagram of the five stages of eutrophication">
+      <div class="photos">
+        <figure style="margin:0"><img src="img/eutrophication_photo.jpg" alt="River covered in a green algal bloom"><figcaption class="cap">Photo A.7: algal bloom from high nitrates.</figcaption></figure>
+        <figure style="margin:0"><img src="img/barley_straw.jpg" alt="National Trust sign about barley straw bales in a moat"><figcaption class="cap">Photo A.8: barley straw bales lock up phosphorus.</figcaption></figure>
+      </div>
+    </div>
+    <div class="card">
+      <div class="steps" id="eSteps"></div>
+      <h3 id="eTitle" style="font-size:24px"></h3>
+      <p id="eText"></p>
+      <div class="cap">Dissolved oxygen</div>
+      <div class="o2"><div id="eO2"></div></div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="ePrev">Previous</button><button class="btn fill" id="eNext">Next</button></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+      <h3 style="font-size:20px">Three ways to manage it</h3>
+      <ol style="margin:0;padding-left:20px">
+        <li><b>Change the activity</b> — alternative fertilizers and detergents.</li>
+        <li><b>Treat at source</b> — sewage works remove nitrates and phosphates.</li>
+        <li><b>Restore the water</b> — pump nutrient-rich mud from lakes.</li>
+      </ol>
+      <p class="cap">Lakes affected: Asia-Pacific 54% · Europe 53% · N. America 48% · S. America 41% · Africa 28% (Table A.5).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Flashcards -->
+<section class="panel" id="cards">
+  <h2>Key term flashcards</h2>
+  <p class="lead">Tap a card to flip it. Mark the ones you know; the rest stay in the pile.</p>
+  <style>
+  .flash{min-height:230px;display:grid;place-items:center;text-align:center;font-size:clamp(22px,3.5vw,30px);font-family:Fraunces,serif;border:0;width:100%;border-radius:14px;background:var(--blue);color:#fff;padding:24px}
+  .flash.back{background:var(--card);color:var(--ink);font-family:"Source Sans 3",sans-serif;font-size:20px;border:2px solid var(--blue)}
+  </style>
+  <div style="max-width:640px">
+    <p class="cap" id="cCount"></p>
+    <button class="flash" id="cCard"></button>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="cAgain">Still learning</button><button class="btn fill" id="cKnow">I know it</button><button class="btn" id="cReset">Reset pile</button></div>
+  </div>
+</section>
+
+<!-- 7. Quiz -->
+<section class="panel" id="quiz">
+  <h2>Test yourself</h2>
+  <p class="lead">Ten questions drawn from the reading. Feedback appears after each answer.</p>
+  <style>
+  .opts{display:grid;gap:8px;margin:12px 0}
+  .opts button{text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:12px 14px;min-height:48px}
+  .opts button.ok{border-color:var(--green);background:var(--okbg)}
+  .opts button.no{border-color:var(--red);background:var(--nobg)}
+  </style>
+  <div class="card" style="max-width:720px">
+    <p class="cap" id="qCount"></p>
+    <h3 id="qQ" style="font-size:22px"></h3>
+    <div class="opts" id="qOpts"></div>
+    <p id="qFb" aria-live="polite"></p>
+    <button class="btn fill" id="qNext">Next question</button>
+  </div>
+</section>
+
+</div>
+</main>
+
+<style>
+footer{color:#cfe3f0;padding:22px 0 30px;font-size:14px}
+</style>
+<footer><div class="wrap">Source: <i>Water scarcity and water quality</i>, IB Geography Option A Freshwater, pp. 28–32 (class reading). Figures reproduced from the reading.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+/* tabs */
+const T=[['stress','Water stress'],['sorter','Scarcity sorter'],['fresh','Fresh water'],['use','Use & footprints'],['eutro','Eutrophication'],['cards','Flashcards'],['quiz','Quiz']];
+$('tabs').innerHTML=T.map(([id,l])=>`<button role="tab" data-t="${id}">${l}</button>`).join('');
+const getH=()=>{try{return location.hash.slice(1)}catch(e){return ''}};
+const show=id=>{if(!T.some(t=>t[0]===id))id='stress';document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===id));document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===id))};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){try{history.replaceState(null,'','#'+b.dataset.t)}catch(err){}show(b.dataset.t)}});
+window.addEventListener('hashchange',()=>show(getH()));
+show(getH());
+
+/* 1 gauge */
+const P=[['World 2000s',6600],['World 2025 projection',4800],['Stress threshold',1700],['Severe stress',900]];
+$('gPre').innerHTML=P.map(([l,v])=>`<button data-v="${v}">${l}: ${fmt(v)}</button>`).join('');
+const gauge=v=>{
+  $('gVal').textContent=fmt(v);$('gFill').style.height=(v/7000*100)+'%';
+  let c,l,t;
+  if(v<1000){c='var(--red)';l='Severe water stress';t='Below 1,000 m³: serious problems for food production and economic development.'}
+  else if(v<1700){c='var(--sun)';l='Water stress';t='Below 1,700 m³: frequent water shortages. 2.3 billion people lived like this in 2016; 3.5 billion (48%) are projected by 2025.'}
+  else{c='var(--blue)';l='No water stress';t='Above 1,700 m³ per person. Globally about 6,600 m³ per person is available, falling to about 4,800 m³ by 2025 if trends continue.'}
+  $('gFill').style.background=c;$('gPill').style.background=c;$('gPill').textContent=l;$('gText').textContent=t};
+$('gRange').addEventListener('input',e=>gauge(+e.target.value));
+$('gPre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('gRange').value=b.dataset.v;gauge(+b.dataset.v)}});
+gauge(6600);
+
+/* 2 sorter */
+const C=[['Saudi Arabia','P','Use exceeds supply; it imports food and builds desalination plants.'],['Ethiopia','E','Enough water physically, but storage and transport are lacking.'],['Germany','L','Wet climate and wealth to invest in supply.'],['Egypt','P','Desert country in the dry subtropical belt of North Africa.'],['Nigeria','E','Sub-Saharan Africa: water exists but infrastructure is limited.'],['Kuwait','P','A textbook example alongside Saudi Arabia.'],['Australia','L','Dry, but wealthy enough to manage supply.'],['Democratic Republic of Congo','E','Very wet, yet many lack piped water.'],['Pakistan','P','Heavy irrigation demand in a dry climate.'],['Peru','E','Shown green on the map: an economic problem.'],['USA','L','Little or no scarcity nationally, though the Colorado no longer reaches the sea.'],['South Africa','P','Shown yellow on the map: physical scarcity.']];
+let si=0,score=0,done=[];
+const col={P:'#c9a100',E:'#2f8f6b',L:'#b9744c'},nm={P:'Physical',E:'Economic',L:'Little or none'};
+const sDraw=()=>{
+  $('sDone').innerHTML=done.map(([n,ok])=>`<span style="background:${ok?'var(--green)':'var(--red)'}">${n}</span>`).join('');
+  if(si>=C.length){$('sName').textContent=`Done: ${score} / ${C.length}`;$('sCount').textContent='';document.querySelectorAll('.choices button').forEach(b=>b.disabled=true);return}
+  document.querySelectorAll('.choices button').forEach(b=>b.disabled=false);
+  $('sCount').textContent=`Country ${si+1} of ${C.length} · score ${score}`;$('sName').textContent=C[si][0]};
+document.querySelector('.choices').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||si>=C.length)return;
+  const [n,a,why]=C[si],ok=b.dataset.c===a;if(ok)score++;done.push([n,ok]);
+  $('sFb').innerHTML=`<b style="color:${ok?'var(--green)':'var(--red)'}">${ok?'Correct':'Not quite'}</b> — ${n}: ${nm[a]}. ${why}`;si++;sDraw()});
+$('sReset').addEventListener('click',()=>{si=0;score=0;done=[];$('sFb').textContent='';sDraw()});
+sDraw();
+
+/* 3 freshwater drill-down */
+const F={all:{t:'All water on Earth',p:[['Oceans (salt)',97.5,'#1468a0'],['Fresh water',2.5,'#5db3e8','fw']]},
+ fw:{t:'Fresh water (2.5% of all water)',p:[['Ice sheets and glaciers',68.7,'#8fb8d0'],['Groundwater',30.1,'#2c5d9e'],['Permafrost',0.8,'#6d7f8c'],['Surface and atmosphere',0.4,'#2f8f6b','sf']]},
+ sf:{t:'Surface and atmosphere (0.4% of fresh water)',p:[['Freshwater lakes',67.4,'#1f7a8c'],['Soil moisture',12.2,'#9a6b3f'],['Atmosphere',9.5,'#a9c4d6'],['Wetlands',8.5,'#4f8a1f'],['Rivers',1.6,'#1468a0'],['Vegetation',1,'#7fb04a']]}};
+let path=['all'];
+const fDraw=()=>{$('fLevels').innerHTML=path.map(k=>{const L=F[k];return`<div class="lvl"><h3>${L.t}</h3><div class="bar">${L.p.map(([n,v,c,nx])=>`<button style="flex:${Math.max(v,2.5)};background:${c}" ${nx?`data-n="${nx}"`:'disabled'} title="${n} ${v}%">${v>=8?v+'%':''}</button>`).join('')}</div><div class="keys">${L.p.map(([n,v,c,nx])=>`<span><i style="background:${c}"></i>${n} ${v}%${nx?' — click to zoom':''}</span>`).join('')}</div></div>`}).join('')+
+ `<div class="card"><b>Use of abstracted water:</b> agriculture takes 67–68% of water abstracted and 93% of water consumed. About 12,500 km³ a year is available for people.</div>`};
+$('fLevels').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b){const k=b.dataset.n;path=path.slice(0,path.indexOf(Object.keys(F).find(x=>F[x].p.some(p=>p[3]===k)))+1);path.push(k);fDraw()}});
+fDraw();
+
+/* 4 footprints */
+const FP=[['USA',2842],['Spain',2461],['Brazil',2027],['Saudi Arabia',1849],['South Africa',1255],['UK',1258],['Ethiopia',1167],['India',1089],['China',1071]];
+const AVG=1385,MAX=3000;let fpDone={},fpRight=0;
+const fpDraw=()=>{$('fp').innerHTML=FP.map(([n,v],i)=>{const r=i in fpDone;return`<div class="row"><b>${n}</b><div class="track"><div class="val" style="width:${r?v/MAX*100:0}%"></div><div class="avg" style="left:${AVG/MAX*100}%"></div></div>${r?`<span class="num">${fmt(v)} m³ ${fpDone[i]===null?'':fpDone[i]?'✓':'✗'}</span>`:`<div class="gb"><button data-i="${i}" data-g="1">Above</button><button data-i="${i}" data-g="0">Below</button></div>`}</div>`}).join('');
+ const n=Object.values(fpDone).filter(x=>x!==null).length;$('fpScore').textContent=n?`Guesses correct: ${fpRight} of ${n}`:''};
+$('fp').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i,ok=(FP[i][1]>AVG)===(b.dataset.g==='1');fpDone[i]=ok;if(ok)fpRight++;fpDraw()});
+$('fpReveal').addEventListener('click',()=>{FP.forEach((_,i)=>{if(!(i in fpDone))fpDone[i]=null});fpDraw()});
+fpDraw();
+
+/* 5 eutrophication */
+const E=[['Nutrient load-up','Rain flushes excess nitrogen and phosphorus from fertilized fields into rivers and lakes.',100],['Plants flourish','Algae, duckweed and other water plants grow fast as nutrients rise — a positive feedback.',90],['Algal bloom','A surface layer of algae and plankton blocks sunlight. Submerged plants die and oxygen starts to fall. Blooms are often worst in autumn.',55],['Decomposition','Bacteria break down the dead plants, using up even more oxygen.',25],['Death of the ecosystem','Anoxia: oxygen is so low that fish and other organisms die. Large-scale, this creates coastal "dead zones" near river mouths.',4]];
+let ei=0;$('eSteps').innerHTML=E.map((_,i)=>`<button data-i="${i}" aria-label="Step ${i+1}">${i+1}</button>`).join('');
+const eDraw=()=>{$('eTitle').textContent=`${ei+1}. ${E[ei][0]}`;$('eText').textContent=E[ei][1];$('eO2').style.width=E[ei][2]+'%';document.querySelectorAll('#eSteps button').forEach((b,i)=>b.classList.toggle('on',i<=ei));$('ePrev').disabled=ei===0;$('eNext').textContent=ei===4?'Why it matters':'Next';
+ if(ei===4&&$('eText').dataset.more==='1')$('eText').textContent='Why high nitrates are a problem: they damage aquatic ecosystems, waste the farmer\'s money, and can cause "blue baby syndrome" (methaemoglobinaemia) in drinking water.'};
+$('eSteps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ei=+b.dataset.i;$('eText').dataset.more='0';eDraw()}});
+$('ePrev').addEventListener('click',()=>{if(ei>0)ei--;$('eText').dataset.more='0';eDraw()});
+$('eNext').addEventListener('click',()=>{if(ei<4){ei++;$('eText').dataset.more='0'}else $('eText').dataset.more='1';eDraw()});
+eDraw();
+
+/* 6 flashcards */
+const K=[['Physical water scarcity','Water use exceeds 60% of the usable supply.'],['Economic water scarcity','Enough water exists, but storage and transport infrastructure is lacking.'],['Absolute drought','At least 15 consecutive days with less than 0.2 mm of rain.'],['Partial drought','At least 29 consecutive days averaging 0.2 mm of rain a day or less.'],['Water stress','Water supply below 1,700 m³ per person per year.'],['Water footprint','The total water a person uses per year, including water in food and goods.'],['Eutrophication','Nutrient enrichment of water by nitrogen and phosphorus, causing algal growth.'],['Anoxia','Oxygen starvation in water.'],['Salinization','Salt build-up in soils caused by irrigation.'],['Dead zone','A coastal area near a river mouth with too little oxygen for life.'],['Blue baby syndrome','Methaemoglobinaemia: a health effect of high nitrates in drinking water.']];
+let pile=[],flip=false;
+const cReset=()=>{pile=K.map((_,i)=>i).sort(()=>Math.random()-.5);flip=false;cDraw()};
+const cDraw=()=>{const c=$('cCard');if(!pile.length){c.className='flash';c.textContent='All learned. Reset to go again.';$('cCount').textContent='';return}
+ const [t,d]=K[pile[0]];c.className='flash'+(flip?' back':'');c.textContent=flip?d:t;$('cCount').textContent=`${pile.length} card${pile.length>1?'s':''} left`};
+$('cCard').addEventListener('click',()=>{flip=!flip;cDraw()});
+$('cKnow').addEventListener('click',()=>{pile.shift();flip=false;cDraw()});
+$('cAgain').addEventListener('click',()=>{if(pile.length)pile.push(pile.shift());flip=false;cDraw()});
+$('cReset').addEventListener('click',cReset);cReset();
+
+/* 7 quiz */
+const Q=[['What share of all water on Earth is fresh water?',['0.4%','2.5%','12%','30%'],1,'Oceans hold 97.5%; fresh water is 2.5%, and most of that is ice.'],
+['Saudi Arabia and Kuwait are examples of…',['Economic water scarcity','Physical water scarcity','Little or no scarcity','Partial drought'],1,'Use exceeds 60% of supply, so they import food and build desalination plants.'],
+['Below what supply is an area in "water stress"?',['600 m³ per person','1,000 m³ per person','1,700 m³ per person','6,600 m³ per person'],2,'Below 1,700 m³ per person per year means frequent shortages.'],
+['An absolute drought is at least…',['15 days with under 0.2 mm rain','29 days averaging 0.2 mm or less','60 days with no rain','one dry season'],0,'Partial drought is the 29-day definition.'],
+['Since 1922, population has tripled. Water use has grown…',['twofold','threefold','sixfold','tenfold'],2,'Water use rose sixfold — twice as fast as population.'],
+['Which sector consumes about 93% of water consumed?',['Industry','Power','Domestic','Agriculture'],3,'Agriculture dominates both abstraction and consumption.'],
+['In Port-au-Prince, unconnected households pay up to…',['$1.00 per m³','$5.50 per m³','$16.50 per m³','nothing'],2,'Connected homes pay about $1.00 — the poor pay far more.'],
+['Which country has the largest water footprint in Table A.4?',['Spain','Brazil','Saudi Arabia','USA'],3,'USA: 2,842 m³ per person per year, about double the world average.'],
+['In eutrophication, what most directly causes fish to die?',['Too much sunlight','Anoxia from decomposition','Salinization','Cold water'],1,'Bacteria decomposing dead plants use up oxygen.'],
+['Which is NOT a recommended way to cut nitrate loss?',['Avoid ploughing up grassland','Grow autumn-sown crops','Apply nitrogen just before heavy rain','Keep crop cover over winter'],2,'Fertilizer applied before heavy rain is washed straight into rivers.']];
+let qi=0,qs=0,ans=false;
+const qDraw=()=>{ans=false;if(qi>=Q.length){$('qCount').textContent='';$('qQ').textContent=`You scored ${qs} out of ${Q.length}`;$('qOpts').innerHTML='';$('qFb').textContent=qs>=8?'Excellent — you know this section well.':'Revisit the tools for the questions you missed, then try again.';$('qNext').textContent='Try again';return}
+ const [q,o]=Q[qi];$('qCount').textContent=`Question ${qi+1} of ${Q.length} · score ${qs}`;$('qQ').textContent=q;$('qOpts').innerHTML=o.map((t,i)=>`<button data-i="${i}">${t}</button>`).join('');$('qFb').textContent='';$('qNext').textContent='Next question';$('qNext').disabled=true};
+$('qOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||ans)return;ans=true;const [,,a,why]=Q[qi],ok=+b.dataset.i===a;if(ok)qs++;
+ $('qOpts').children[a].classList.add('ok');if(!ok)b.classList.add('no');$('qFb').innerHTML=`<b style="color:${ok?'var(--green)':'var(--red)'}">${ok?'Correct.':'Not quite.'}</b> ${why}`;$('qNext').disabled=false});
+$('qNext').addEventListener('click',()=>{if(qi>=Q.length){qi=0;qs=0}else qi++;qDraw()});
+qDraw();
+}
+</script>
+</body>
+</html>
